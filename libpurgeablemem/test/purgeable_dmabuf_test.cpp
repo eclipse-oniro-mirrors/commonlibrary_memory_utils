@@ -134,7 +134,7 @@ static void FreeDmaBuf(void *data, size_t size, int heapFd, DmabufHeapBuffer *bu
  */
 static std::string FindPurgeableDmaTriggerPath()
 {
-    const std::string triggerPath = "/proc/purgeable_dmabuf_trigger";
+    const std::string triggerPath = "/proc/devhost/root/purgeable_dmabuf_trigger";
     if (access(triggerPath.c_str(), F_OK) != 0) {
         return "";
     }
