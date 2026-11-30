@@ -419,6 +419,12 @@ bool PurgeableDmaBuf::CreatePurgeableDataUnlocked(size_t size, const char *heapN
         dataSizeInput_ = 0;
         return false;
     }
+    /*
+     * Fresh buffer with newly built content: clear any stale purged snapshot
+     * (e.g. re-create after a failed rebuild on the previous buffer). The
+     * constructor initializer covers the first create; this covers re-create.
+     */
+    wasPurged_ = false;
     /* content built: unpin so the kernel can reclaim it (refcount 0) */
     Unpin();
     return true;
@@ -476,6 +482,8 @@ bool PurgeableDmaBuf::ChangeDmaBufData(size_t size, int fd, void *data)
     isSupport_ = true;
     /* ino returned by the SET_PURGEABLE probe, stable for the fd lifetime */
     ino_ = newIno;
+    /* fresh takeover: the buffer carries intact content, not purged */
+    wasPurged_ = false;
 
     PM_HILOG_INFO(LOG_CORE, "%{public}s: succ, fd:%{public}d ino:%{public}lu size:%{public}zu",
                   __func__, dmaBufFd_, ino_, dataSizeInput_);
@@ -593,6 +601,8 @@ bool PurgeableDmaBuf::ReplacePurgeableMem(size_t size, int newFd, void *newData,
     builder_ = std::move(newBuilder);
     /* ino returned by the SET_PURGEABLE probe, stable for the fd lifetime */
     ino_ = newIno;
+    /* fresh buffer with intact content: clear any stale purged snapshot */
+    wasPurged_ = false;
 
     PM_HILOG_INFO(LOG_CORE, "%{public}s: succ, oldPin:%{public}d fd:%{public}d ino:%{public}lu size:%{public}zu",
         __func__, oldPinCount, dmaBufFd_, ino_, dataSizeInput_);
