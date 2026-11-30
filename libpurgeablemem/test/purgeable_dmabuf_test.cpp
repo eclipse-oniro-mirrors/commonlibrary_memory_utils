@@ -446,7 +446,11 @@ static void DisableAfterPurgeCase()
         return;
     }
     std::this_thread::sleep_for(std::chrono::seconds(RECLAIM_INTERVAL_SECONDS)); /* wait reclaim finish */
+    /* IsPurged reads the last-PIN snapshot (pin-window contract): pin first
+     * to refresh it — PIN returns 1 (WAS_PURGED) after the reclaim */
+    pobj->Pin();
     EXPECT_EQ(pobj->IsPurged(), true);
+    pobj->Unpin();
     unsigned int buildCountBefore = pobj->buildDataCount_;
     /* DisablePurgeable rebuilds the purged content first, then disables the feature */
     EXPECT_TRUE(pobj->DisablePurgeable());
@@ -802,7 +806,11 @@ HWTEST_F(PurgeableDmaBufTest, PurgeAndRebuildTest, TestSize.Level1)
         return;
     }
     std::this_thread::sleep_for(std::chrono::seconds(RECLAIM_INTERVAL_SECONDS)); /* wait reclaim finish */
+    /* IsPurged reads the last-PIN snapshot (pin-window contract): pin first
+     * to refresh it — PIN returns 1 (WAS_PURGED) after the reclaim */
+    pobj->Pin();
     EXPECT_EQ(pobj->IsPurged(), true);
+    pobj->Unpin();
     unsigned int buildCountBefore = pobj->buildDataCount_;
 
     /* BeginRead on the purged buffer triggers a full rebuild */
@@ -1153,7 +1161,11 @@ static void ReplacePurgeableMemVerifyPurge(PurgeableDmaBuf *pobj, const char *al
     pobj->Unpin(); /* release the inherited pin, allow reclaim */
     if (ReclaimPurgeableDma()) {
         std::this_thread::sleep_for(std::chrono::seconds(RECLAIM_INTERVAL_SECONDS));
+        /* IsPurged reads the last-PIN snapshot (pin-window contract): pin first
+         * to refresh it — PIN returns 1 (WAS_PURGED) after the reclaim */
+        pobj->Pin();
         EXPECT_EQ(pobj->IsPurged(), true);
+        pobj->Unpin();
         EXPECT_TRUE(ReadVerifyDmabufContent(pobj, alphabet, ALPHABET_CMP_LEN))
             << "new builder must rebuild after purge";
     }
@@ -1347,7 +1359,11 @@ HWTEST_F(PurgeableDmaBufTest, PinReturnOneTest, TestSize.Level1)
         return;
     }
     std::this_thread::sleep_for(std::chrono::seconds(RECLAIM_INTERVAL_SECONDS));
+    /* IsPurged reads the last-PIN snapshot (pin-window contract): pin first
+     * to refresh it — PIN returns 1 (WAS_PURGED) after the reclaim */
+    pobj->Pin();
     EXPECT_EQ(pobj->IsPurged(), true);
+    pobj->Unpin();
 
     /* raw ioctl: PIN must return 1 (WAS_PURGED), not an error */
     struct DmaBufPurgeablePin pin = { 0, 0 };
